@@ -8,7 +8,6 @@ import {
   generateFieldEncodeInstruction,
   generateFieldName,
   generateFieldType,
-  isManagedFieldType,
 } from "./field";
 import { FileContext } from "../file-context";
 import * as assert from "assert";

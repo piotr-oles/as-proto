@@ -18,7 +18,7 @@ export function generateFieldEncodeInstruction(
 ): string {
   const isRepeated = fieldDescriptor.getLabel() === Label.LABEL_REPEATED;
   const isMessage = fieldDescriptor.getType() === Type.TYPE_MESSAGE;
-  const isPacked = fieldDescriptor.getOptions()?.hasPacked();
+  const isPacked = isFieldPacked(fieldDescriptor);
 
   const fieldTag = getFieldTag(fieldDescriptor);
   const fieldName = generateFieldName(fieldDescriptor);
@@ -85,16 +85,6 @@ export function generateFieldEncodeInstruction(
           }
         }
       `;
-    } else if (isRepeated && isPacked) {
-      return `
-        const ${fieldVariable} = message.${fieldName};
-        writer.uint32(${fieldTag});
-        ${forkInstruction(`
-          for (let i: i32 = 0; i < ${fieldVariable}.length; ++i) {
-            ${encodeInstruction(`${fieldVariable}[i]`)};
-          }
-        `)}
-      `;
     } else if (isRepeated) {
       return `
         const ${fieldVariable} = message.${fieldName};
@@ -158,7 +148,7 @@ export function generateFieldDecodeInstruction(
 ): string {
   const isRepeated = fieldDescriptor.getLabel() === Label.LABEL_REPEATED;
   const isMessage = fieldDescriptor.getType() === Type.TYPE_MESSAGE;
-  const isPacked = fieldDescriptor.getOptions()?.hasPacked();
+  const isPacked = isFieldPacked(fieldDescriptor);
 
   const fieldNumber = fieldDescriptor.getNumber();
   assert.ok(fieldNumber !== undefined);
@@ -260,14 +250,6 @@ export function generateFieldDecodeInstruction(
             if (${setMapConditions.join(" && ")}) {
               ${fieldVariable}.set(${keyVariable}, ${valueVariable});
             }
-          }
-          break;
-      `;
-    } else if (isRepeated && isPacked) {
-      return `
-        case ${fieldNumber}:
-          for (const end: usize = reader.ptr + reader.uint32(); reader.ptr < end;) {
-            message.${fieldName}.push(${decodeInstruction()});
           }
           break;
       `;
@@ -533,7 +515,7 @@ export function isNullableFieldType(
   return fieldType === Type.TYPE_MESSAGE;
 }
 
-export function isManagedFieldType(
+export function isLengthFieldType(
   fieldDescriptor: FieldDescriptorProto
 ): boolean {
   const fieldType = fieldDescriptor.getType();
@@ -590,6 +572,13 @@ function getFieldTag(fieldDescriptor: FieldDescriptorProto): number {
   assert.ok(fieldNumber !== undefined);
 
   return (fieldNumber << 3) | getFieldWireType(fieldDescriptor);
+}
+
+function isFieldPacked(fieldDescriptor: FieldDescriptorProto): boolean {
+  if (isLengthFieldType(fieldDescriptor))
+    return false;
+
+  return fieldDescriptor.getOptions()?.hasPacked() || false;
 }
 
 function getFieldMessageDescriptor(
