@@ -148,7 +148,7 @@ export function generateFieldDecodeInstruction(
 ): string {
   const isRepeated = fieldDescriptor.getLabel() === Label.LABEL_REPEATED;
   const isMessage = fieldDescriptor.getType() === Type.TYPE_MESSAGE;
-  const isPacked = isFieldPacked(fieldDescriptor);
+  const isLengthField = isLengthFieldType(fieldDescriptor);
 
   const fieldNumber = fieldDescriptor.getNumber();
   assert.ok(fieldNumber !== undefined);
@@ -267,10 +267,14 @@ export function generateFieldDecodeInstruction(
       `;
     }
   } else {
-    if (isRepeated && isPacked) {
+    if (isRepeated && !isLengthField) {
       return `
         case ${fieldNumber}:
-          for (const end: usize = reader.ptr + reader.uint32(); reader.ptr < end;) {
+          if ((tag & 7) === 2) {
+            for (const end: usize = reader.ptr + reader.uint32(); reader.ptr < end;) {
+              message.${fieldName}.push(${decodeInstruction()});
+            }
+          } else {
             message.${fieldName}.push(${decodeInstruction()});
           }
           break;
