@@ -226,14 +226,15 @@ export function generateFieldDecodeInstruction(
           let ${valueVariable}: ${valueType} = ${valueDefaultValue};
           let ${hasKeyVariable}: bool = false;
           let ${hasValueVariable}: bool = false;
-          for (const end: usize = reader.ptr + reader.uint32(); reader.ptr < end;) {
+          const len: u32 = reader.uint32();
+          for (const end: usize = reader.ptr + len; reader.ptr < end;) {
             const tag = reader.uint32();
             switch (tag >>> 3) {
               case ${keyNumber}:
                 ${keyVariable} = ${keyDecodeInstruction};
                 ${hasKeyVariable} = true;
                 break;
-                
+
               case ${valueNumber}:
                 ${valueVariable} = ${valueDecodeInstruction};
                 ${hasValueVariable} = true;
@@ -271,7 +272,8 @@ export function generateFieldDecodeInstruction(
       return `
         case ${fieldNumber}:
           if ((tag & 7) === 2) {
-            for (const end: usize = reader.ptr + reader.uint32(); reader.ptr < end;) {
+            const len: u32 = reader.uint32();
+            for (const end: usize = reader.ptr + len; reader.ptr < end;) {
               message.${fieldName}.push(${decodeInstruction()});
             }
           } else {
