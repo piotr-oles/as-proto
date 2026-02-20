@@ -80,7 +80,8 @@ export function decode(bytes) {
   const message = TestAllTypes.deserializeBinary(bytes);
 
   assert(message.getRepeatedInt32List()[0] === -42);
-  assert(message.getRepeatedInt64List()[0] === -0x7fffffff00000000);
+  // Larger than MAX_SAFE_INTEGER, so returned as string.
+  assert(message.getRepeatedInt64List()[0] === '-9223372032559808512');
 
   return true;
 }
